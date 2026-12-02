@@ -78,8 +78,6 @@ npm start
 
 `backend\.env` (created for you, see `.env.example`):
 
-Keep credentials in `.env` files; Git ignores these files except `.env.example`.
-
 ```
 PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/mart_management
@@ -87,7 +85,9 @@ SESSION_SECRET=change-this-to-a-long-random-string
 CLIENT_ORIGINS=http://localhost:4200,http://127.0.0.1:4200
 ```
 
-If you change the API port or host, also update `frontend\src\app\core\config.ts`.
+The frontend uses same-origin `/api` and `/uploads` paths. Locally, Angular proxies
+these paths to `http://localhost:5000`; production deployments must route both
+paths to the backend with the included `vercel.json` or equivalent configuration.
 
 ### Production build of the frontend
 

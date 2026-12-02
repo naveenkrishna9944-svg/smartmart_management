@@ -9,23 +9,35 @@ const { PORT, MONGO_URI, SESSION_SECRET, CLIENT_ORIGINS } = require('./src/confi
 const { ApiError } = require('./src/utils/response');
 
 const app = express();
+app.set('trust proxy', 1);
 
-app.use(cors({ origin: CLIENT_ORIGINS, credentials: true }));
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || CLIENT_ORIGINS.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin not allowed by CORS'));
+  },
+  credentials: true,
+}));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-async function main() {
+let initialization;
+
+async function initialize() {
+  if (initialization) return initialization;
+
+  initialization = (async () => {
   await mongoose.connect(MONGO_URI);
   console.log(`MongoDB connected: ${mongoose.connection.name}`);
 
-  // Session cookie (browser-session lifetime, SameSite=Lax) - same behaviour as PHP sessions
+  // Session cookie (browser-session lifetime, SameSite=Lax)
   app.use(session({
     name: 'connect.sid',
     secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({ client: mongoose.connection.getClient(), dbName: mongoose.connection.name, collectionName: 'sessions' }),
-    cookie: { httpOnly: true, sameSite: 'lax', secure: false },
+    cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto' },
   }));
 
   // Product images
@@ -66,11 +78,27 @@ async function main() {
     console.error(err);
     res.status(500).json({ status: false, message: 'Something went wrong on the server.' });
   });
+  })().catch((err) => {
+    initialization = undefined;
+    throw err;
+  });
 
+  return initialization;
+}
+
+async function start() {
+  await initialize();
   app.listen(PORT, () => console.log(`API listening on http://localhost:${PORT}`));
 }
 
-main().catch((err) => {
-  console.error('Failed to start server:', err.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  start().catch((err) => {
+    console.error('Failed to start server:', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = async (req, res) => {
+  await initialize();
+  return app(req, res);
+};

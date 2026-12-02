@@ -1,5 +1,5 @@
 /**
- * Base URL of the Node/Express API.
- * Change this if you run the backend on a different host or port.
+ * Use same-origin API routes. Angular's dev server proxies these routes to
+ * the backend, while production deployments can route /api on the same host.
  */
-export const API_BASE_URL = 'http://localhost:5000';
+export const API_BASE_URL = '';
