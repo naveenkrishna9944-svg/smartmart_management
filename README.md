@@ -60,7 +60,7 @@ Open **http://localhost:4200** (use `localhost`, not `127.0.0.1`, so the login c
 | Role | Email | Password |
 |------|-------|----------|
 | Admin | `admin@mart.com` | `admin123` |
-| Employee | `employee@mart.com` | `employee123` |
+| Employee | `employe@mart.come` | `employee123` |
 
 ### Running the two parts separately
 
